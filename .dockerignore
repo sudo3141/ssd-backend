@@ -1,0 +1,20 @@
+# Build output and IDE files
+**/bin/
+**/obj/
+.idea/
+.vs/
+.vscode/
+*.user
+
+# Machine-local secrets must never end up in an image
+**/appsettings.*.local.json
+.env
+**/.env
+
+# Not needed inside the image
+.git/
+.github/
+docker-compose*.yml
+Dockerfile
+.dockerignore
+README.md

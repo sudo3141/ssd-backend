@@ -1,0 +1,37 @@
+# CodeRoom – Backend (ASP.NET Core)
+#
+# Server location: /opt/docker/coderoom/ssd-backend/docker-compose.yml (copied here by CI)
+# Needs (once per machine):
+#   docker network create --internal coderoom-db   # backend <-> MariaDB
+#   docker network create coderoom-web             # frontend <-> backend
+# MARIADB_PASSWORD comes from .env next to this file (on the server a symlink to ../.env).
+#
+# No ports are published: the frontend's Nginx reaches the backend at http://backend:8080
+# over coderoom-web. To check it from the server:
+#   docker run --rm --network coderoom-web curlimages/curl -s http://backend:8080/api/health
+
+name: coderoom-backend
+
+services:
+  backend:
+    image: ghcr.io/sudo3141/ssd-backend:${BACKEND_TAG:-latest}
+    container_name: coderoom-backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Trust X-Forwarded-For / X-Forwarded-Proto from the Nginx proxies in front of us
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__Default: Server=mariadb;Port=3306;Database=coderoom;User=coderoom_user;Password=${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
+      Database__MigrateOnStartup: "true"
+    volumes:
+      - media:/app/media
+    networks: [coderoom-db, coderoom-web]
+
+volumes:
+  media:
+
+networks:
+  coderoom-db:
+    external: true
+  coderoom-web:
+    external: true

@@ -19,7 +19,12 @@ if (!app.Environment.IsProduction())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// In containers HTTPS ends at the host Nginx; the app itself only speaks HTTP on 8080.
+if (app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/api/health");
