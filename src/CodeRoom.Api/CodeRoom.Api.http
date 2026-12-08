@@ -1,5 +1,81 @@
-@CodeRoom.Api_HostAddress = http://localhost:5112
+# CodeRoom API – manual tests (Rider / IntelliJ HTTP client; VS Code "REST Client" also runs the requests)
+# Start the API first:  dotnet run --project src/CodeRoom.Api --launch-profile http
+# Run the requests top to bottom. Rider keeps the refresh cookie between requests automatically,
+# and the scripts after "> {% ... %}" store the access token for the next requests.
 
-Accept: application/json
+@host = http://localhost:5112
+@email = test.user@coderoom.dev
+@password = Password123
 
-###
+### Health (database reachable?)
+GET {{host}}/api/health
+
+### Register a new account → 201 + accessToken, sets the coderoom_refresh cookie
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "Test User"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### Register the same email again → 409 Conflict
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "displayName": "Test User"
+}
+
+### Register with invalid input → 400 with errors.email / errors.password / errors.displayName
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "not-an-email",
+  "password": "short",
+  "displayName": "X"
+}
+
+### Login → 200 + accessToken (also rotates the refresh cookie)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### Login with a wrong password → 401 "Invalid email or password." (5 in a row lock the account for 5 min)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "WrongPassword1"
+}
+
+### Current user with the access token → 200
+GET {{host}}/api/users/me
+Authorization: Bearer {{accessToken}}
+
+### Current user without a token → 401
+GET {{host}}/api/users/me
+
+### Refresh: uses the cookie, returns a new accessToken and a new cookie → 200
+POST {{host}}/api/auth/refresh
+
+> {% client.global.set("accessToken", response.body.accessToken); %}
+
+### Logout: revokes the session and clears the cookie → 204
+POST {{host}}/api/auth/logout
+
+### Refresh after logout → 401 "You are not logged in."
+POST {{host}}/api/auth/refresh

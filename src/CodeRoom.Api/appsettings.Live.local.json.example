@@ -1,6 +1,6 @@
 {
   "ConnectionStrings": {
-    "Default": "Server=tomici.ro;Port=3306;Database=coderoom;User=coderoom_user;Password=<MARIADB_PASSWORD from the server .env>;SslMode=Required"
+    "Default": "Server=tomici.ro;Port=3306;Database=coderoom;User=coderoom_user;Password=muie.parola01;SslMode=Required"
   },
   "Jwt": {
     "SigningKey": "<JWT_SIGNING_KEY from the server .env, so tokens from the live site also work locally>"
