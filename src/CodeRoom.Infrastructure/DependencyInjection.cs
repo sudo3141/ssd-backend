@@ -1,0 +1,47 @@
+using CodeRoom.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CodeRoom.Infrastructure;
+
+public static class DependencyInjection
+{
+    // Matches the mariadb:11.8 image used in ssd-database.
+    private static readonly MariaDbServerVersion ServerVersion = new(new Version(11, 8));
+
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        var cs = config.GetConnectionString("Default");
+        if (string.IsNullOrWhiteSpace(cs))
+            throw new InvalidOperationException(
+                "ConnectionStrings:Default is not set. Use user-secrets (Development), " +
+                "appsettings.Live.local.json (Live) or the ConnectionStrings__Default env var (Production).");
+
+        services.AddDbContext<AppDbContext>(o =>
+            o.UseMySql(cs, ServerVersion, my =>
+            {
+                my.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
+                // The backend and MariaDB are separate compose projects, so the backend may start first.
+                my.EnableRetryOnFailure(maxRetryCount: 10, maxRetryDelay: TimeSpan.FromSeconds(10), errorNumbersToAdd: null);
+            }));
+
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
+        return services;
+    }
+
+    /// <summary>
+    /// Applies pending EF Core migrations when Database:MigrateOnStartup is true.
+    /// Off by default so a laptop pointed at the live database never migrates it by accident.
+    /// </summary>
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services, IConfiguration config)
+    {
+        if (!config.GetValue<bool>("Database:MigrateOnStartup"))
+            return;
+
+        await using var scope = services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+}
