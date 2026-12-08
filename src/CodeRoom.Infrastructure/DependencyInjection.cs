@@ -1,3 +1,4 @@
+using CodeRoom.Infrastructure.Identity;
 using CodeRoom.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -28,14 +29,17 @@ public static class DependencyInjection
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
+        services.AddIdentityAndJwt(config);
+
         return services;
     }
 
     /// <summary>
-    /// Applies pending EF Core migrations when Database:MigrateOnStartup is true.
-    /// Off by default so a laptop pointed at the live database never migrates it by accident.
+    /// When Database:MigrateOnStartup is true: applies pending EF Core migrations, then seeds the
+    /// roles and the optional first admin (Seed:AdminEmail / Seed:AdminPassword).
+    /// Off by default so a laptop pointed at the live database never changes it by accident.
     /// </summary>
-    public static async Task MigrateDatabaseAsync(this IServiceProvider services, IConfiguration config)
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, IConfiguration config)
     {
         if (!config.GetValue<bool>("Database:MigrateOnStartup"))
             return;
@@ -43,5 +47,6 @@ public static class DependencyInjection
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await db.Database.MigrateAsync();
+        await IdentitySeeder.SeedAsync(scope.ServiceProvider, config);
     }
 }

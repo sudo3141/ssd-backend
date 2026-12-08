@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using CodeRoom.Api.Auth;
 using CodeRoom.Api.ErrorHandling;
 using CodeRoom.Infrastructure;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,7 +11,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile(
     $"appsettings.{builder.Environment.EnvironmentName}.local.json", optional: true, reloadOnChange: true);
 
-builder.Services.AddControllers();
+// Validation error keys use the JSON (camelCase) names, e.g. errors.password, like the frontend sends them.
+builder.Services.AddControllers(options =>
+    options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
 
 // Every error response (exceptions, validation, 404s, 401s, ...) uses the same ProblemDetails shape.
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
@@ -27,14 +31,15 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
     return Task.CompletedTask;
 }));
 
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration); // EF Core, Identity, JWT authentication
+builder.Services.AddCodeRoomRateLimiting();
 
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseStatusCodePages(); // 401/403/404/429 without a body also get a ProblemDetails body
 
-await app.Services.MigrateDatabaseAsync(app.Configuration);
+await app.Services.InitializeDatabaseAsync(app.Configuration);
 
 if (!app.Environment.IsProduction())
 {
@@ -48,7 +53,9 @@ if (app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/api/health");
 

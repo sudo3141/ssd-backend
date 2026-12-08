@@ -15,6 +15,9 @@ public sealed class NotFoundException(string message) : DomainException(message)
 /// <summary>The request conflicts with the current state, e.g. a duplicate email (HTTP 409).</summary>
 public sealed class ConflictException(string message) : DomainException(message);
 
+/// <summary>Login or session check failed: wrong credentials, expired or revoked session (HTTP 401).</summary>
+public sealed class AuthenticationFailedException(string message = "Authentication failed.") : DomainException(message);
+
 /// <summary>The user is known but not allowed to do this, e.g. a room Viewer editing (HTTP 403).</summary>
 public sealed class ForbiddenException(string message = "You do not have permission to perform this action.")
     : DomainException(message);
