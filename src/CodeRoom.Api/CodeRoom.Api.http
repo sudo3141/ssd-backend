@@ -4,6 +4,7 @@
 # and the scripts after "> {% ... %}" store the access token for the next requests.
 
 @host = http://localhost:5112
+# Live: @host = https://coderoom.tomici.ro   (accounts you register there are real)
 @email = test.user@coderoom.dev
 @password = Password123
 
@@ -79,3 +80,127 @@ POST {{host}}/api/auth/logout
 
 ### Refresh after logout → 401 "You are not logged in."
 POST {{host}}/api/auth/refresh
+
+# ====================================================================================
+# Rooms, files and folders (log in first: the requests above store {{accessToken}})
+# ====================================================================================
+
+### Languages and starter templates (no login needed)
+GET {{host}}/api/languages
+
+### Create a room from the "Python project" template → 201, you are the Owner
+POST {{host}}/api/rooms
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "name": "HTTP test room",
+  "description": "created from CodeRoom.Api.http",
+  "visibility": "private",
+  "templateId": 7
+}
+
+> {% client.global.set("roomId", response.body.id); %}
+
+### My rooms (most recently changed first)
+GET {{host}}/api/rooms
+Authorization: Bearer {{accessToken}}
+
+### One room
+GET {{host}}/api/rooms/{{roomId}}
+Authorization: Bearer {{accessToken}}
+
+### File tree (folders + files, no contents)
+GET {{host}}/api/rooms/{{roomId}}/tree
+Authorization: Bearer {{accessToken}}
+
+### Create a folder at the top level → 201
+POST {{host}}/api/rooms/{{roomId}}/folders
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "src" }
+
+> {% client.global.set("folderId", response.body.id); %}
+
+### Same name again (case-insensitive) → 409
+POST {{host}}/api/rooms/{{roomId}}/folders
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "SRC" }
+
+### Create a file inside the folder → 201
+POST {{host}}/api/rooms/{{roomId}}/files
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "folderId": "{{folderId}}", "name": "sort.py", "content": "def sort(xs):\n    return sorted(xs)\n" }
+
+> {% client.global.set("fileId", response.body.id); %}
+
+### Invalid name → 400 with errors.name
+POST {{host}}/api/rooms/{{roomId}}/files
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "a/b.py" }
+
+### Read the file with its content
+GET {{host}}/api/rooms/{{roomId}}/files/{{fileId}}
+Authorization: Bearer {{accessToken}}
+
+### Rename the file
+PATCH {{host}}/api/rooms/{{roomId}}/files/{{fileId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "name": "quicksort.py" }
+
+### Move the file to the top level (folderId null)
+POST {{host}}/api/rooms/{{roomId}}/files/{{fileId}}/move
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "folderId": null }
+
+### Replace the content (resets the live document: open editors get DocReset)
+PUT {{host}}/api/rooms/{{roomId}}/files/{{fileId}}/content
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "content": "print('saved over REST')\n" }
+
+### Move the folder into itself → 400
+POST {{host}}/api/rooms/{{roomId}}/folders/{{folderId}}/move
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "parentId": "{{folderId}}" }
+
+### Room settings (Owner only): make it public, change language
+PATCH {{host}}/api/rooms/{{roomId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "visibility": "public", "languageKey": "python" }
+
+### Members
+GET {{host}}/api/rooms/{{roomId}}/members
+Authorization: Bearer {{accessToken}}
+
+### Change my display name
+PATCH {{host}}/api/users/me
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "displayName": "Test User (edited)" }
+
+### Delete the folder (and everything in it) → 204
+DELETE {{host}}/api/rooms/{{roomId}}/folders/{{folderId}}
+Authorization: Bearer {{accessToken}}
+
+### Delete the room → 204
+DELETE {{host}}/api/rooms/{{roomId}}
+Authorization: Bearer {{accessToken}}
+

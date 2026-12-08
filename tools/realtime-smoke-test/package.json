@@ -1,0 +1,14 @@
+{
+  "name": "coderoom-realtime-smoke-test",
+  "private": true,
+  "type": "module",
+  "description": "End-to-end test of the RoomHub with the SignalR client and Yjs. BASE=<url> npm test",
+  "scripts": {
+    "test": "node smoke-test.mjs"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^8.0.17",
+    "y-protocols": "^1.0.6",
+    "yjs": "^13.6.27"
+  }
+}
