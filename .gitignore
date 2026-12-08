@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Machine-local config with secrets (e.g. the live DB connection string)
+appsettings.*.local.json
+
 # User-specific files
 *.rsuser
 *.suo

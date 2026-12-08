@@ -17,6 +17,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Machine-local secrets must never end up in a build output or Docker image. -->
+    <Content Update="appsettings.*.local.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <None Update="appsettings.*.local.json.example" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\CodeRoom.Infrastructure\CodeRoom.Infrastructure.csproj" />
     <ProjectReference Include="..\CodeRoom.Domain\CodeRoom.Domain.csproj" />
   </ItemGroup>

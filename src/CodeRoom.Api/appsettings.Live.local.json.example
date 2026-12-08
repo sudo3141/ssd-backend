@@ -1,0 +1,5 @@
+{
+  "ConnectionStrings": {
+    "Default": "Server=coderoom.tomici.ro;Port=3306;Database=coderoom;User=coderoom_user;Password=<MARIADB_PASSWORD from the server .env>;SslMode=Required"
+  }
+}
