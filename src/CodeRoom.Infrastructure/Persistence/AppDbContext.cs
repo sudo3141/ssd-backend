@@ -9,6 +9,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomMember> RoomMembers => Set<RoomMember>();
+    public DbSet<RoomFolder> RoomFolders => Set<RoomFolder>();
+    public DbSet<RoomFile> RoomFiles => Set<RoomFile>();
+    public DbSet<Language> Languages => Set<Language>();
+    public DbSet<Template> Templates => Set<Template>();
+    public DbSet<TemplateFile> TemplateFiles => Set<TemplateFile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

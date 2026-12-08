@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using CodeRoom.Api.Auth;
 using CodeRoom.Api.ErrorHandling;
 using CodeRoom.Infrastructure;
@@ -13,7 +15,14 @@ builder.Configuration.AddJsonFile(
 
 // Validation error keys use the JSON (camelCase) names, e.g. errors.password, like the frontend sends them.
 builder.Services.AddControllers(options =>
-    options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
+        options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
+    // Enums travel as camelCase strings ("public", "owner") instead of numbers.
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+        // Malformed JSON / unknown enum values give a generic message instead of .NET type names.
+        options.AllowInputFormatterExceptionMessages = false;
+    });
 
 // Every error response (exceptions, validation, 404s, 401s, ...) uses the same ProblemDetails shape.
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>

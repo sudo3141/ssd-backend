@@ -1,5 +1,6 @@
 using CodeRoom.Infrastructure.Identity;
 using CodeRoom.Infrastructure.Persistence;
+using CodeRoom.Infrastructure.Rooms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,6 +31,10 @@ public static class DependencyInjection
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
         services.AddIdentityAndJwt(config);
+
+        services.AddScoped<RoomAuthorizer>();
+        services.AddScoped<RoomService>();
+        services.AddScoped<FileTreeService>();
 
         return services;
     }

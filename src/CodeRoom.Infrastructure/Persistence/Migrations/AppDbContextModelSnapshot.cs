@@ -24,6 +24,92 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
             MySqlModelBuilderExtensions.HasCharSet(modelBuilder, "utf8mb4");
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Language", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FileExtension")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("MonacoId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("Languages", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            FileExtension = ".py",
+                            Key = "python",
+                            MonacoId = "python",
+                            Name = "Python"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            FileExtension = ".js",
+                            Key = "javascript",
+                            MonacoId = "javascript",
+                            Name = "JavaScript"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            FileExtension = ".c",
+                            Key = "c",
+                            MonacoId = "c",
+                            Name = "C"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            FileExtension = ".cpp",
+                            Key = "cpp",
+                            MonacoId = "cpp",
+                            Name = "C++"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            FileExtension = ".java",
+                            Key = "java",
+                            MonacoId = "java",
+                            Name = "Java"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            FileExtension = ".cs",
+                            Key = "csharp",
+                            MonacoId = "csharp",
+                            Name = "C#"
+                        });
+                });
+
             modelBuilder.Entity("CodeRoom.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -59,6 +145,321 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "ExpiresAt");
 
                     b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Room", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int?>("LanguageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("Visibility");
+
+                    b.ToTable("Rooms", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("FolderId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("UpdatedById")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("UpdatedById");
+
+                    b.HasIndex("FolderId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("RoomFiles", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("ParentId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("RoomFolders", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomMember", b =>
+                {
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTimeOffset>("JoinedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("RoomId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("RoomMembers", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Template", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<int>("LanguageId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageId");
+
+                    b.ToTable("Templates", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "A single Python script.",
+                            LanguageId = 1,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "A single JavaScript (Node.js) script.",
+                            LanguageId = 2,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "A single C program.",
+                            LanguageId = 3,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "A single C++ program.",
+                            LanguageId = 4,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Description = "A single Java class.",
+                            LanguageId = 5,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "A single C# program.",
+                            LanguageId = 6,
+                            Name = "Hello, World!"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "An entry point, a package with a helper module, and a README.",
+                            LanguageId = 1,
+                            Name = "Python project"
+                        });
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.TemplateFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Path")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("varchar(1024)");
+
+                    b.Property<int>("TemplateId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("TemplateFiles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Content = "print(\"Hello, World!\")\n",
+                            Path = "main.py",
+                            TemplateId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Content = "console.log(\"Hello, World!\");\n",
+                            Path = "index.js",
+                            TemplateId = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Content = "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, World!\\n\");\n    return 0;\n}\n",
+                            Path = "main.c",
+                            TemplateId = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Content = "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, World!\" << std::endl;\n    return 0;\n}\n",
+                            Path = "main.cpp",
+                            TemplateId = 4
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Content = "public class Main {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, World!\");\n    }\n}\n",
+                            Path = "Main.java",
+                            TemplateId = 5
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Content = "Console.WriteLine(\"Hello, World!\");\n",
+                            Path = "Program.cs",
+                            TemplateId = 6
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Content = "from app.greetings import greet\n\n\nif __name__ == \"__main__\":\n    print(greet(\"CodeRoom\"))\n",
+                            Path = "main.py",
+                            TemplateId = 7
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Content = "",
+                            Path = "app/__init__.py",
+                            TemplateId = 7
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Content = "def greet(name: str) -> str:\n    return f\"Hello, {name}!\"\n",
+                            Path = "app/greetings.py",
+                            TemplateId = 7
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Content = "# Python project\n\nRun it with `python main.py`.\n",
+                            Path = "README.md",
+                            TemplateId = 7
+                        });
                 });
 
             modelBuilder.Entity("CodeRoom.Domain.Entities.User", b =>
@@ -279,6 +680,109 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Room", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.Language", "Language")
+                        .WithMany()
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("CodeRoom.Domain.Entities.User", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFile", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.RoomFolder", "Folder")
+                        .WithMany("Files")
+                        .HasForeignKey("FolderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CodeRoom.Domain.Entities.Room", "Room")
+                        .WithMany("Files")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CodeRoom.Domain.Entities.User", "UpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("UpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Folder");
+
+                    b.Navigation("Room");
+
+                    b.Navigation("UpdatedBy");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.RoomFolder", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("CodeRoom.Domain.Entities.Room", "Room")
+                        .WithMany("Folders")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Parent");
+
+                    b.Navigation("Room");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomMember", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.Room", "Room")
+                        .WithMany("Members")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CodeRoom.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Template", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.Language", "Language")
+                        .WithMany("Templates")
+                        .HasForeignKey("LanguageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Language");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.TemplateFile", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.Template", "Template")
+                        .WithMany("Files")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -328,6 +832,32 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Language", b =>
+                {
+                    b.Navigation("Templates");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Room", b =>
+                {
+                    b.Navigation("Files");
+
+                    b.Navigation("Folders");
+
+                    b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>
+                {
+                    b.Navigation("Children");
+
+                    b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.Template", b =>
+                {
+                    b.Navigation("Files");
                 });
 
             modelBuilder.Entity("CodeRoom.Domain.Entities.User", b =>

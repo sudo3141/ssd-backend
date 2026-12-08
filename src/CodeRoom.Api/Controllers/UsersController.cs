@@ -1,3 +1,4 @@
+using CodeRoom.Api.Auth;
 using CodeRoom.Api.Contracts;
 using CodeRoom.Domain.Entities;
 using CodeRoom.Domain.Exceptions;
@@ -20,14 +21,31 @@ public sealed class UsersController(UserManager<User> users) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<UserResponse>> Me()
     {
-        var userId = User.FindFirst(AuthClaimTypes.UserId)?.Value;
-        var user = userId is null ? null : await users.FindByIdAsync(userId);
+        var user = await CurrentUserAsync();
+        var roles = (await users.GetRolesAsync(user)).ToList();
+        return Ok(UserResponse.From(user, roles));
+    }
 
-        // A valid token for an account that has since been deleted.
-        if (user is null)
-            throw new AuthenticationFailedException("Your account no longer exists.");
+    /// <summary>Update the logged-in user's profile (display name).</summary>
+    [HttpPatch("me")]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserResponse>> UpdateMe(UpdateProfileRequest request)
+    {
+        var user = await CurrentUserAsync();
+        user.DisplayName = request.DisplayName.Trim();
+
+        var result = await users.UpdateAsync(user);
+        if (!result.Succeeded)
+            throw new InvalidOperationException(string.Join(" ", result.Errors.Select(e => e.Description)));
 
         var roles = (await users.GetRolesAsync(user)).ToList();
         return Ok(UserResponse.From(user, roles));
     }
+
+    private async Task<User> CurrentUserAsync() =>
+        await users.FindByIdAsync(User.GetUserId().ToString())
+        // A valid token for an account that has since been deleted.
+        ?? throw new AuthenticationFailedException("Your account no longer exists.");
 }
