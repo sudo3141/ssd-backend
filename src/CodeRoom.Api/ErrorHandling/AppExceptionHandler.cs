@@ -20,6 +20,7 @@ internal sealed class AppExceptionHandler(
         {
             DomainValidationException => (StatusCodes.Status400BadRequest, "Validation failed"),
             BadHttpRequestException bad => (bad.StatusCode, "Bad request"),
+            AuthenticationFailedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             ForbiddenException => (StatusCodes.Status403Forbidden, "Forbidden"),
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found"),
             ConflictException => (StatusCodes.Status409Conflict, "Conflict"),

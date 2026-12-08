@@ -4,7 +4,8 @@
 # Needs (once per machine):
 #   docker network create --internal coderoom-db   # backend <-> MariaDB
 #   docker network create coderoom-web             # frontend <-> backend
-# MARIADB_PASSWORD comes from .env next to this file (on the server a symlink to ../.env).
+# MARIADB_PASSWORD, JWT_SIGNING_KEY and the optional SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD come
+# from .env next to this file (on the server a symlink to ../.env).
 #
 # No ports are published: the frontend's Nginx reaches the backend at http://backend:8080
 # over coderoom-web. To check it from the server:
@@ -23,6 +24,11 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       ConnectionStrings__Default: Server=mariadb;Port=3306;Database=coderoom;User=coderoom_user;Password=${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
       Database__MigrateOnStartup: "true"
+      # Signs the JWT access tokens. Generate once with: openssl rand -base64 48
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY in .env}
+      # Optional first admin account, created on startup if it does not exist yet
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
     volumes:
       - media:/app/media
     networks: [coderoom-db, coderoom-web]
