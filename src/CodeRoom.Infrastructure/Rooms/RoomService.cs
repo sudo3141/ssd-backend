@@ -2,13 +2,19 @@ using CodeRoom.Domain.Authorization;
 using CodeRoom.Domain.Entities;
 using CodeRoom.Domain.Exceptions;
 using CodeRoom.Domain.Rooms;
+using CodeRoom.Infrastructure.Collaboration;
 using CodeRoom.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace CodeRoom.Infrastructure.Rooms;
 
 /// <summary>Rooms: create (empty or from a template), list, read, update settings, delete; members list.</summary>
-public sealed class RoomService(AppDbContext db, RoomAuthorizer authorizer, TimeProvider time)
+public sealed class RoomService(
+    AppDbContext db,
+    RoomAuthorizer authorizer,
+    CollaborativeDocumentStore documents,
+    IRoomEvents events,
+    TimeProvider time)
 {
     public async Task<RoomSummary> CreateAsync(Guid userId, CreateRoomCommand command, CancellationToken ct = default)
     {
@@ -82,7 +88,9 @@ public sealed class RoomService(AppDbContext db, RoomAuthorizer authorizer, Time
         room.UpdatedAt = time.GetUtcNow();
         await db.SaveChangesAsync(ct);
 
-        return await GetAsync(roomId, userId, ct);
+        var summary = await GetAsync(roomId, userId, ct);
+        await events.RoomUpdated(roomId, RoomSettings.From(summary));
+        return summary;
     }
 
     /// <summary>Deletes the room; members, folders and files go with it (database cascades).</summary>
@@ -90,6 +98,8 @@ public sealed class RoomService(AppDbContext db, RoomAuthorizer authorizer, Time
     {
         await authorizer.RequireAsync(roomId, userId, RoomPermission.DeleteRoom, ct);
         await db.Rooms.Where(r => r.Id == roomId).ExecuteDeleteAsync(ct);
+        await documents.ForgetRoomAsync(roomId);
+        await events.RoomDeleted(roomId);
     }
 
     public async Task<IReadOnlyList<RoomMemberInfo>> ListMembersAsync(Guid roomId, Guid userId, CancellationToken ct = default)

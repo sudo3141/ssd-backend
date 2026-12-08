@@ -2,6 +2,7 @@ using CodeRoom.Domain.Authorization;
 using CodeRoom.Domain.Entities;
 using CodeRoom.Domain.Exceptions;
 using CodeRoom.Domain.Rooms;
+using CodeRoom.Infrastructure.Collaboration;
 using CodeRoom.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
@@ -12,7 +13,12 @@ namespace CodeRoom.Infrastructure.Rooms;
 /// A room's files and folders (spec FR9). Reading needs View; every change needs EditFiles
 /// (Owner / Editor). The hidden root folder is never exposed: a null parent means "top level".
 /// </summary>
-public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, TimeProvider time)
+public sealed class FileTreeService(
+    AppDbContext db,
+    RoomAuthorizer authorizer,
+    CollaborativeDocumentStore documents,
+    IRoomEvents events,
+    TimeProvider time)
 {
     public async Task<RoomTree> GetTreeAsync(Guid roomId, Guid userId, CancellationToken ct = default)
     {
@@ -58,7 +64,9 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         db.RoomFolders.Add(folder);
         await SaveAsync(roomId, ct);
 
-        return new FolderItem(folder.Id, ToApiParent(parent, rootId), name, tree.PathOf(parent, name));
+        var item = new FolderItem(folder.Id, ToApiParent(parent, rootId), name, tree.PathOf(parent, name));
+        await events.FolderCreated(roomId, item);
+        return item;
     }
 
     public async Task<FolderItem> RenameFolderAsync(Guid roomId, Guid userId, Guid folderId, string name, CancellationToken ct = default)
@@ -72,6 +80,9 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
             await EnsureNameIsFreeAsync(folder.ParentId!.Value, name, exceptId: folder.Id, ct);
             folder.Name = name;
             await SaveAsync(roomId, ct);
+            var renamed = await FolderItemAsync(roomId, folder, ct);
+            await events.FolderUpdated(roomId, renamed);
+            return renamed;
         }
 
         return await FolderItemAsync(roomId, folder, ct);
@@ -96,7 +107,9 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         folder.ParentId = target;
         await SaveAsync(roomId, ct);
 
-        return await FolderItemAsync(roomId, folder, ct);
+        var moved = await FolderItemAsync(roomId, folder, ct);
+        await events.FolderUpdated(roomId, moved);
+        return moved;
     }
 
     /// <summary>Deletes the folder with everything inside it (the database cascades down the tree).</summary>
@@ -105,8 +118,18 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         await authorizer.RequireAsync(roomId, userId, RoomPermission.EditFiles, ct);
         var folder = await FindFolderAsync(roomId, folderId, ct);
 
+        // Files inside the folder (at any depth): their in-memory documents must be dropped too.
+        var (tree, _) = await LoadTreeAsync(roomId, ct);
+        var deletedFolders = tree.Folders.Where(f => tree.IsSameOrInside(f.Id, folder.Id)).Select(f => f.Id).ToList();
+        var deletedFiles = await db.RoomFiles
+            .Where(f => f.RoomId == roomId && deletedFolders.Contains(f.FolderId))
+            .Select(f => f.Id)
+            .ToListAsync(ct);
+
         await db.RoomFolders.Where(f => f.Id == folder.Id).ExecuteDeleteAsync(ct);
+        await documents.ForgetAsync(deletedFiles);
         await TouchRoomAsync(roomId, ct);
+        await events.FolderDeleted(roomId, folder.Id, deletedFiles);
     }
 
     // ---------------- Files ----------------
@@ -136,7 +159,9 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         db.RoomFiles.Add(file);
         await SaveAsync(roomId, ct);
 
-        return ToContent(file, tree, rootId);
+        var created = ToContent(file, tree, rootId);
+        await events.FileCreated(roomId, created.ToItem());
+        return created;
     }
 
     public async Task<FileContent> GetFileAsync(Guid roomId, Guid userId, Guid fileId, CancellationToken ct = default)
@@ -159,10 +184,10 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
             file.Name = name;
             Touch(file, userId);
             await SaveAsync(roomId, ct);
+            await events.FileUpdated(roomId, (await ContentAsync(roomId, file, ct)).ToItem());
         }
 
-        var (tree, rootId) = await LoadTreeAsync(roomId, ct);
-        return ToContent(file, tree, rootId);
+        return await ContentAsync(roomId, file, ct);
     }
 
     public async Task<FileContent> MoveFileAsync(Guid roomId, Guid userId, Guid fileId, Guid? targetFolderId, CancellationToken ct = default)
@@ -178,14 +203,18 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
             file.FolderId = target;
             Touch(file, userId);
             await SaveAsync(roomId, ct);
+            var moved = ToContent(file, tree, rootId);
+            await events.FileUpdated(roomId, moved.ToItem());
+            return moved;
         }
 
         return ToContent(file, tree, rootId);
     }
 
     /// <summary>
-    /// Replaces the file's text. Until the real-time hub exists this is how the editor saves;
-    /// afterwards the hub keeps the content in sync and this stays as a fallback.
+    /// Replaces the file's whole text from outside the live editor (e.g. an upload or a client without
+    /// real-time support). The collaborative document is reset: everyone with the file open gets
+    /// <c>DocReset</c> and reloads it. Normal typing goes through the RoomHub instead.
     /// </summary>
     public async Task<FileContent> UpdateContentAsync(Guid roomId, Guid userId, Guid fileId, string content, CancellationToken ct = default)
     {
@@ -193,12 +222,14 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         var file = await FindFileAsync(roomId, fileId, ct);
         ValidateContent(content);
 
-        file.Content = content;
-        Touch(file, userId);
-        await SaveAsync(roomId, ct);
+        var generation = await documents.ResetAsync(fileId, content, userId, ct);
+        await TouchRoomAsync(roomId, ct);
 
-        var (tree, rootId) = await LoadTreeAsync(roomId, ct);
-        return ToContent(file, tree, rootId);
+        await db.Entry(file).ReloadAsync(ct);
+        var saved = await ContentAsync(roomId, file, ct);
+        await events.DocReset(roomId, fileId, generation);
+        await events.FileUpdated(roomId, saved.ToItem());
+        return saved;
     }
 
     public async Task DeleteFileAsync(Guid roomId, Guid userId, Guid fileId, CancellationToken ct = default)
@@ -207,7 +238,9 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
         var deleted = await db.RoomFiles.Where(f => f.Id == fileId && f.RoomId == roomId).ExecuteDeleteAsync(ct);
         if (deleted == 0)
             throw NotFoundException.For<RoomFile>(fileId);
+        await documents.ForgetAsync([fileId]);
         await TouchRoomAsync(roomId, ct);
+        await events.FileDeleted(roomId, fileId);
     }
 
     // ---------------- Helpers ----------------
@@ -249,6 +282,12 @@ public sealed class FileTreeService(AppDbContext db, RoomAuthorizer authorizer, 
     {
         var (tree, rootId) = await LoadTreeAsync(roomId, ct);
         return new FolderItem(folder.Id, ToApiParent(folder.ParentId!.Value, rootId), folder.Name, tree.PathOf(folder.Id));
+    }
+
+    private async Task<FileContent> ContentAsync(Guid roomId, RoomFile file, CancellationToken ct)
+    {
+        var (tree, rootId) = await LoadTreeAsync(roomId, ct);
+        return ToContent(file, tree, rootId);
     }
 
     private static FileContent ToContent(RoomFile file, FileTree tree, Guid rootId) =>

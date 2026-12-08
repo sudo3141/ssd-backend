@@ -107,3 +107,21 @@ internal sealed class RoomFileConfiguration : IEntityTypeConfiguration<RoomFile>
         builder.HasIndex(f => f.RoomId);
     }
 }
+
+internal sealed class RoomFileUpdateConfiguration : IEntityTypeConfiguration<RoomFileUpdate>
+{
+    public void Configure(EntityTypeBuilder<RoomFileUpdate> builder)
+    {
+        builder.ToTable("RoomFileUpdates");
+        builder.HasKey(u => u.Id);
+
+        builder.Property(u => u.Data).HasColumnType("longblob").IsRequired();
+
+        builder.HasOne(u => u.File)
+            .WithMany(f => f.Updates)
+            .HasForeignKey(u => u.FileId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasIndex(u => new { u.FileId, u.Seq }).IsUnique();
+    }
+}

@@ -62,6 +62,19 @@ internal static class IdentityServiceCollectionExtensions
                     NameClaimType = AuthClaimTypes.Name,
                     RoleClaimType = AuthClaimTypes.Role,
                 };
+
+                // Browsers cannot set headers on WebSocket connections, so the SignalR client sends the
+                // access token as ?access_token=... Accept it only for the hubs.
+                bearer.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var token = context.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && context.Request.Path.StartsWithSegments("/hubs"))
+                            context.Token = token;
+                        return Task.CompletedTask;
+                    },
+                };
             });
 
         services.AddAuthorization();

@@ -29,6 +29,12 @@ public sealed record RoomSummary(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
 
+/// <summary>A room's settings, as broadcast to everyone in it when the Owner changes them.</summary>
+public sealed record RoomSettings(Guid Id, string Name, string? Description, RoomVisibility Visibility, LanguageInfo? Language)
+{
+    public static RoomSettings From(RoomSummary room) => new(room.Id, room.Name, room.Description, room.Visibility, room.Language);
+}
+
 public sealed record RoomMemberInfo(Guid UserId, string DisplayName, string Email, string? AvatarUrl, RoomRole Role, DateTimeOffset JoinedAt);
 
 // ---- File tree ----
@@ -38,7 +44,10 @@ public sealed record FolderItem(Guid Id, Guid? ParentId, string Name, string Pat
 
 public sealed record FileItem(Guid Id, Guid? FolderId, string Name, string Path, string Language, int Size, DateTimeOffset UpdatedAt);
 
-public sealed record FileContent(Guid Id, Guid? FolderId, string Name, string Path, string Language, string Content, DateTimeOffset UpdatedAt);
+public sealed record FileContent(Guid Id, Guid? FolderId, string Name, string Path, string Language, string Content, DateTimeOffset UpdatedAt)
+{
+    public FileItem ToItem() => new(Id, FolderId, Name, Path, Language, Content.Length, UpdatedAt);
+}
 
 public sealed record RoomTree(IReadOnlyList<FolderItem> Folders, IReadOnlyList<FileItem> Files);
 

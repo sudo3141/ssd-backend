@@ -3,8 +3,11 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using CodeRoom.Api.Auth;
 using CodeRoom.Api.ErrorHandling;
+using CodeRoom.Api.Hubs;
 using CodeRoom.Infrastructure;
+using CodeRoom.Infrastructure.Rooms;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.AspNetCore.SignalR;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -43,6 +46,19 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 builder.Services.AddInfrastructure(builder.Configuration); // EF Core, Identity, JWT authentication
 builder.Services.AddCodeRoomRateLimiting();
 
+// Real-time rooms (SignalR). JSON protocol with the same camelCase / enum-as-string conventions as the
+// REST API; binary Yjs updates travel as base64 strings.
+builder.Services.AddSignalR(options =>
+    {
+        options.MaximumReceiveMessageSize = 8 * 1024 * 1024; // compaction sends a whole document
+        options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+        options.AddFilter<DomainExceptionHubFilter>();
+    })
+    .AddJsonProtocol(options =>
+        options.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
+builder.Services.AddSingleton<RoomPresence>();
+builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -66,6 +82,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+app.MapHub<RoomHub>("/hubs/room");
 app.MapHealthChecks("/api/health");
 
 app.Run();

@@ -203,6 +203,9 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int>("DocGeneration")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("FolderId")
                         .HasColumnType("char(36)");
 
@@ -230,6 +233,35 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("RoomFiles", (string)null);
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFileUpdate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("Seq")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FileId", "Seq")
+                        .IsUnique();
+
+                    b.ToTable("RoomFileUpdates", (string)null);
                 });
 
             modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>
@@ -724,6 +756,17 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                     b.Navigation("UpdatedBy");
                 });
 
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFileUpdate", b =>
+                {
+                    b.HasOne("CodeRoom.Domain.Entities.RoomFile", "File")
+                        .WithMany("Updates")
+                        .HasForeignKey("FileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("File");
+                });
+
             modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>
                 {
                     b.HasOne("CodeRoom.Domain.Entities.RoomFolder", "Parent")
@@ -846,6 +889,11 @@ namespace CodeRoom.Infrastructure.Persistence.Migrations
                     b.Navigation("Folders");
 
                     b.Navigation("Members");
+                });
+
+            modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFile", b =>
+                {
+                    b.Navigation("Updates");
                 });
 
             modelBuilder.Entity("CodeRoom.Domain.Entities.RoomFolder", b =>

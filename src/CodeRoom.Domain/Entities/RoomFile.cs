@@ -22,6 +22,14 @@ public class RoomFile
     /// </summary>
     public string Content { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Version of the collaborative document. Bumped whenever the document is replaced from outside the
+    /// editor (a REST save, a snapshot restore): clients holding an older generation must reload the file.
+    /// </summary>
+    public int DocGeneration { get; set; }
+
+    public ICollection<RoomFileUpdate> Updates { get; set; } = [];
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

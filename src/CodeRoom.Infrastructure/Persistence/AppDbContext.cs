@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<RoomMember> RoomMembers => Set<RoomMember>();
     public DbSet<RoomFolder> RoomFolders => Set<RoomFolder>();
     public DbSet<RoomFile> RoomFiles => Set<RoomFile>();
+    public DbSet<RoomFileUpdate> RoomFileUpdates => Set<RoomFileUpdate>();
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Template> Templates => Set<Template>();
     public DbSet<TemplateFile> TemplateFiles => Set<TemplateFile>();
