@@ -1,0 +1,65 @@
+@page "{id:guid}"
+@model CodeRoom.Api.Admin.Pages.Rooms.EditModel
+@{
+    ViewData["Title"] = Model.Room.Name;
+    var r = Model.Room;
+}
+<p><a asp-page="Index">← Rooms</a></p>
+<h1>@r.Name</h1>
+
+<div class="card">
+    <form method="post">
+        <div class="grid2">
+            <div>
+                <label asp-for="Name">Name</label>
+                <input asp-for="Name" type="text" maxlength="@Room.NameMaxLength" />
+                <span class="field-error" asp-validation-for="Name"></span>
+            </div>
+            <div class="grid2">
+                <div>
+                    <label asp-for="Visibility">Visibility</label>
+                    <select asp-for="Visibility" asp-items="Html.GetEnumSelectList<RoomVisibility>()"></select>
+                </div>
+                <div>
+                    <label asp-for="LanguageId">Language</label>
+                    <select asp-for="LanguageId" asp-items="Model.LanguageOptions">
+                        <option value="">— none —</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        <label asp-for="Description">Description</label>
+        <textarea asp-for="Description" maxlength="@Room.DescriptionMaxLength"></textarea>
+        <p class="muted">
+            Id <span class="mono">@r.Id</span> · owner <a asp-page="/Users/Edit" asp-route-id="@r.OwnerId">@r.Owner.DisplayName</a>
+            · created @r.CreatedAt.ToString("yyyy-MM-dd HH:mm") · updated @r.UpdatedAt.ToString("yyyy-MM-dd HH:mm") UTC
+        </p>
+        <div class="actions"><button class="primary" type="submit">Save</button></div>
+        <p class="muted">Changes are pushed live to everyone currently in the room.</p>
+    </form>
+</div>
+
+<h2>Members (@r.Members.Count)</h2>
+<table>
+    <thead><tr><th>Name</th><th>Email</th><th>Room role</th><th>Joined</th></tr></thead>
+    <tbody>
+    @foreach (var m in r.Members.OrderBy(m => m.Role).ThenBy(m => m.User.DisplayName))
+    {
+        <tr>
+            <td><a asp-page="/Users/Edit" asp-route-id="@m.UserId">@m.User.DisplayName</a></td>
+            <td>@m.User.Email</td>
+            <td>@m.Role.ToString().ToLowerInvariant()</td>
+            <td class="muted">@m.JoinedAt.ToString("yyyy-MM-dd")</td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<h2>Danger zone</h2>
+<div class="card">
+    <form method="post" asp-page-handler="Delete"
+          onsubmit="return confirm('Delete this room with all its files? Everyone inside is disconnected. This cannot be undone.')">
+        <button class="danger" type="submit">Delete room</button>
+        <span class="muted">Deletes all files, folders and history of the room.</span>
+    </form>
+</div>

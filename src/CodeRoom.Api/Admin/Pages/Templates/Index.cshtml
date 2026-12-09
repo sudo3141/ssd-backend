@@ -1,0 +1,29 @@
+@page
+@model CodeRoom.Api.Admin.Pages.Templates.IndexModel
+@{
+    ViewData["Title"] = "Templates";
+}
+<h1>Starter templates</h1>
+<div class="toolbar">
+    <a class="btn primary" asp-page="Edit">New template</a>
+    <span class="muted">Sets of files offered when creating a room in a given language.</span>
+</div>
+<table>
+    <thead><tr><th>Name</th><th>Language</th><th>Files</th><th>Description</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var t in Model.Templates)
+    {
+        <tr>
+            <td>@t.Name</td>
+            <td>@t.Language.Name</td>
+            <td class="mono">@string.Join(", ", t.Files.Select(f => f.Path).Order())</td>
+            <td class="muted">@t.Description</td>
+            <td><a class="btn small" asp-page="Edit" asp-route-id="@t.Id">Edit</a></td>
+        </tr>
+    }
+    @if (Model.Templates.Count == 0)
+    {
+        <tr><td colspan="5" class="muted">No templates yet.</td></tr>
+    }
+    </tbody>
+</table>

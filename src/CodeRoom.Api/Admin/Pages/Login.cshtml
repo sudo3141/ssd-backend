@@ -1,0 +1,16 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Log in";
+}
+<div class="card" style="max-width:380px;margin:40px auto">
+    <h1>Administrator login</h1>
+    <form method="post">
+        <input type="hidden" asp-for="ReturnUrl" />
+        <label asp-for="Email">Email</label>
+        <input asp-for="Email" type="email" autocomplete="username" autofocus />
+        <label asp-for="Password">Password</label>
+        <input asp-for="Password" type="password" autocomplete="current-password" />
+        <div class="actions"><button class="primary" type="submit">Log in</button></div>
+    </form>
+</div>

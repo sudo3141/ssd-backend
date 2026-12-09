@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CodeRoom.Api.Admin;
 using CodeRoom.Api.Auth;
 using CodeRoom.Api.ErrorHandling;
 using CodeRoom.Api.Hubs;
@@ -45,6 +46,7 @@ builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document,
 
 builder.Services.AddInfrastructure(builder.Configuration); // EF Core, Identity, JWT authentication
 builder.Services.AddCodeRoomRateLimiting();
+builder.Services.AddAdminArea(builder.Environment); // CMS: Razor Pages + admin cookie under /api/admin
 
 // Real-time rooms (SignalR). JSON protocol with the same camelCase / enum-as-string conventions as the
 // REST API; binary Yjs updates travel as base64 strings.
@@ -82,6 +84,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapControllers();
+app.MapRazorPages(); // /api/admin
 app.MapHub<RoomHub>("/hubs/room");
 app.MapHealthChecks("/api/health");
 

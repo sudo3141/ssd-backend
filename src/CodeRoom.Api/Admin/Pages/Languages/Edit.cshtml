@@ -1,0 +1,46 @@
+@page "{id:int?}"
+@model CodeRoom.Api.Admin.Pages.Languages.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New language" : Model.Input.Name;
+}
+<p><a asp-page="Index">← Languages</a></p>
+<h1>@(Model.Id is null ? "New language" : Model.Input.Name)</h1>
+
+<div class="card">
+    <form method="post">
+        <div class="grid2">
+            <div>
+                <label asp-for="Input.Name">Name</label>
+                <input asp-for="Input.Name" type="text" placeholder="Python" />
+                <span class="field-error" asp-validation-for="Input.Name"></span>
+            </div>
+            <div>
+                <label asp-for="Input.Key">Key <span class="muted">(used by the API, e.g. "python")</span></label>
+                <input asp-for="Input.Key" type="text" placeholder="python" />
+                <span class="field-error" asp-validation-for="Input.Key"></span>
+            </div>
+            <div>
+                <label asp-for="Input.MonacoId">Monaco language id <span class="muted">(editor highlighting)</span></label>
+                <input asp-for="Input.MonacoId" type="text" placeholder="python" />
+                <span class="field-error" asp-validation-for="Input.MonacoId"></span>
+            </div>
+            <div>
+                <label asp-for="Input.FileExtension">File extension</label>
+                <input asp-for="Input.FileExtension" type="text" placeholder=".py" />
+                <span class="field-error" asp-validation-for="Input.FileExtension"></span>
+            </div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+</div>
+
+@if (Model.Id is not null)
+{
+    <h2>Danger zone</h2>
+    <div class="card">
+        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Delete this language?')">
+            <button class="danger" type="submit">Delete language</button>
+            <span class="muted">Only possible when it has no templates. Rooms using it are left without a language.</span>
+        </form>
+    </div>
+}

@@ -1,0 +1,21 @@
+@page "{templateId:int}/{fileId:int?}"
+@model CodeRoom.Api.Admin.Pages.Templates.FileModel
+@{
+    ViewData["Title"] = Model.FileId is null ? "New file" : Model.Path;
+}
+<p><a asp-page="Edit" asp-route-id="@Model.TemplateId">← @Model.TemplateName</a></p>
+<h1>@(Model.FileId is null ? "New file" : Model.Path)</h1>
+
+<div class="card">
+    <form method="post">
+        <label asp-for="Path">Path <span class="muted">("/" separated, e.g. src/main.py)</span></label>
+        <input asp-for="Path" type="text" class="mono" />
+        <span class="field-error" asp-validation-for="Path"></span>
+        <label asp-for="FileContent">Content</label>
+        <textarea asp-for="FileContent" class="code" spellcheck="false"></textarea>
+        <div class="actions">
+            <button class="primary" type="submit">Save</button>
+            <a class="btn" asp-page="Edit" asp-route-id="@Model.TemplateId">Cancel</a>
+        </div>
+    </form>
+</div>

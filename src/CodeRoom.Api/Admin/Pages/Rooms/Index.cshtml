@@ -1,0 +1,37 @@
+@page
+@model CodeRoom.Api.Admin.Pages.Rooms.IndexModel
+@{
+    ViewData["Title"] = "Rooms";
+}
+<h1>Rooms</h1>
+<div class="toolbar">
+    <form method="get">
+        <input type="search" name="q" value="@Model.Q" placeholder="Search room name or owner" />
+        <button type="submit">Search</button>
+    </form>
+    <span class="muted">Most recently changed first, up to @AdminService.PageSize results.</span>
+</div>
+<table>
+    <thead>
+    <tr><th>Name</th><th>Visibility</th><th>Language</th><th>Owner</th><th>Members</th><th>Files</th><th>Updated</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var r in Model.Rooms)
+    {
+        <tr>
+            <td>@r.Name</td>
+            <td><span class="badge @(r.Visibility == RoomVisibility.Public ? "public" : "")">@r.Visibility.ToString().ToLowerInvariant()</span></td>
+            <td>@(r.Language ?? "—")</td>
+            <td><a asp-page="/Users/Edit" asp-route-id="@r.OwnerId">@r.OwnerName</a></td>
+            <td>@r.Members</td>
+            <td>@r.Files</td>
+            <td class="muted">@r.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+            <td><a class="btn small" asp-page="Edit" asp-route-id="@r.Id">Edit</a></td>
+        </tr>
+    }
+    @if (Model.Rooms.Count == 0)
+    {
+        <tr><td colspan="8" class="muted">No rooms found.</td></tr>
+    }
+    </tbody>
+</table>

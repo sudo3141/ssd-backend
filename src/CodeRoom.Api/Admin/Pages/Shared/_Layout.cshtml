@@ -1,0 +1,93 @@
+@{
+    var current = ViewContext.ViewData.Model as AdminPageModel;
+    var loggedIn = User.Identity?.IsAuthenticated == true && User.Identity.AuthenticationType == AdminArea.Scheme;
+    var path = Context.Request.Path.Value ?? "";
+    string Active(string section) => path.StartsWith(AdminArea.BasePath + section, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@ViewData["Title"] · CodeRoom CMS</title>
+    <style>
+        :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#677084; --line:#e2e5ea; --accent:#3b5bdb; --danger:#c92a2a; --ok:#2b8a3e; }
+        * { box-sizing: border-box; }
+        body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+        header { background:#1d2330; color:#fff; }
+        header .bar { max-width:1150px; margin:0 auto; padding:0 20px; display:flex; align-items:center; gap:24px; height:52px; }
+        header a { color:#c9cfdb; text-decoration:none; padding:6px 2px; }
+        header a.active, header a:hover { color:#fff; border-bottom:2px solid #fff; }
+        header .brand { font-weight:600; color:#fff; border:0; }
+        header .right { margin-left:auto; display:flex; gap:12px; align-items:center; color:#c9cfdb; }
+        main { max-width:1150px; margin:0 auto; padding:24px 20px 60px; }
+        h1 { font-size:22px; margin:0 0 16px; }
+        h2 { font-size:16px; margin:28px 0 10px; }
+        .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px; margin-bottom:16px; }
+        table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+        th, td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); vertical-align:middle; }
+        th { background:#fafbfc; font-weight:600; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+        tr:last-child td { border-bottom:0; }
+        a { color:var(--accent); }
+        .muted { color:var(--muted); }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; }
+        .badge { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; background:#edf0f5; color:var(--muted); }
+        .badge.admin { background:#e7ecff; color:var(--accent); }
+        .badge.locked { background:#ffe8e8; color:var(--danger); }
+        .badge.public { background:#e6f6ea; color:var(--ok); }
+        .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+        .stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; text-decoration:none; color:inherit; }
+        .stat b { display:block; font-size:26px; }
+        label { display:block; font-weight:600; margin:12px 0 4px; }
+        input[type=text], input[type=email], input[type=password], input[type=search], select, textarea {
+            width:100%; padding:7px 10px; border:1px solid #cdd2db; border-radius:6px; font:inherit; background:#fff; }
+        textarea { min-height:90px; }
+        textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; min-height:380px; tab-size:4; }
+        .check { display:flex; gap:8px; align-items:center; font-weight:normal; }
+        .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+        button, .btn { display:inline-block; padding:7px 14px; border-radius:6px; border:1px solid #cdd2db; background:#fff; color:var(--text); font:inherit; cursor:pointer; text-decoration:none; }
+        button.primary, .btn.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+        button.danger { background:#fff; border-color:#f0b4b4; color:var(--danger); }
+        button.danger:hover { background:var(--danger); color:#fff; }
+        button.small, .btn.small { padding:3px 10px; font-size:13px; }
+        form.inline { display:inline; }
+        .flash { padding:10px 14px; border-radius:6px; margin-bottom:16px; background:#e6f6ea; color:var(--ok); border:1px solid #b9e4c3; }
+        .error { padding:10px 14px; border-radius:6px; margin-bottom:16px; background:#ffe8e8; color:var(--danger); border:1px solid #f0b4b4; }
+        .field-error { color:var(--danger); font-size:13px; }
+        .actions { margin-top:18px; display:flex; gap:10px; }
+        .toolbar { display:flex; gap:10px; align-items:center; margin-bottom:14px; }
+        .toolbar form { display:flex; gap:8px; flex:1; max-width:420px; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="bar">
+        <a class="brand" asp-page="/Index">CodeRoom CMS</a>
+        @if (loggedIn)
+        {
+            <a class="@Active("/users")" asp-page="/Users/Index">Users</a>
+            <a class="@Active("/rooms")" asp-page="/Rooms/Index">Rooms</a>
+            <a class="@Active("/languages")" asp-page="/Languages/Index">Languages</a>
+            <a class="@Active("/templates")" asp-page="/Templates/Index">Templates</a>
+            <div class="right">
+                <span>@User.Identity!.Name</span>
+                <form class="inline" method="post" asp-page="/Logout"><button class="small" type="submit">Log out</button></form>
+            </div>
+        }
+    </div>
+</header>
+<main>
+    @if (!string.IsNullOrEmpty(current?.Flash))
+    {
+        <div class="flash">@current.Flash</div>
+    }
+    @if (!string.IsNullOrEmpty(current?.Error))
+    {
+        <div class="error">@current.Error</div>
+    }
+    @RenderBody()
+</main>
+</body>
+</html>

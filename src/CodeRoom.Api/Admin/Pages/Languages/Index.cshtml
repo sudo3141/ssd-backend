@@ -1,0 +1,30 @@
+@page
+@model CodeRoom.Api.Admin.Pages.Languages.IndexModel
+@{
+    ViewData["Title"] = "Languages";
+}
+<h1>Languages</h1>
+<div class="toolbar">
+    <a class="btn primary" asp-page="Edit">New language</a>
+    <span class="muted">Offered when creating a room; the extension is used for new files.</span>
+</div>
+<table>
+    <thead><tr><th>Name</th><th>Key</th><th>Monaco id</th><th>Extension</th><th>Templates</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var l in Model.Languages)
+    {
+        <tr>
+            <td>@l.Name</td>
+            <td class="mono">@l.Key</td>
+            <td class="mono">@l.MonacoId</td>
+            <td class="mono">@l.FileExtension</td>
+            <td>@l.Templates.Count</td>
+            <td><a class="btn small" asp-page="Edit" asp-route-id="@l.Id">Edit</a></td>
+        </tr>
+    }
+    @if (Model.Languages.Count == 0)
+    {
+        <tr><td colspan="6" class="muted">No languages yet.</td></tr>
+    }
+    </tbody>
+</table>

@@ -1,3 +1,4 @@
+using CodeRoom.Infrastructure.Admin;
 using CodeRoom.Infrastructure.Collaboration;
 using CodeRoom.Infrastructure.Identity;
 using CodeRoom.Infrastructure.Persistence;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<RoomAuthorizer>();
         services.AddScoped<RoomService>();
         services.AddScoped<FileTreeService>();
+        services.AddScoped<AdminService>(); // CMS
 
         // Real-time editing: one shared in-memory store, saved to the database in the background.
         // IRoomEvents (the SignalR broadcaster) is registered by the Api.

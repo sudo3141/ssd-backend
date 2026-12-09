@@ -1,0 +1,66 @@
+@page "{id:int?}"
+@model CodeRoom.Api.Admin.Pages.Templates.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "New template" : Model.Input.Name;
+}
+<p><a asp-page="Index">← Templates</a></p>
+<h1>@(Model.Id is null ? "New template" : Model.Input.Name)</h1>
+
+<div class="card">
+    <form method="post">
+        <div class="grid2">
+            <div>
+                <label asp-for="Input.Name">Name</label>
+                <input asp-for="Input.Name" type="text" placeholder="Hello world" />
+                <span class="field-error" asp-validation-for="Input.Name"></span>
+            </div>
+            <div>
+                <label asp-for="Input.LanguageId">Language</label>
+                <select asp-for="Input.LanguageId" asp-items="Model.LanguageOptions"></select>
+            </div>
+        </div>
+        <label asp-for="Input.Description">Description</label>
+        <textarea asp-for="Input.Description"></textarea>
+        <div class="actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+</div>
+
+@if (Model.Id is { } templateId)
+{
+    <h2>Files</h2>
+    <div class="toolbar">
+        <a class="btn" asp-page="File" asp-route-templateId="@templateId">Add file</a>
+        <span class="muted">Folders are created from the paths, e.g. <span class="mono">src/main.py</span>.</span>
+    </div>
+    <table>
+        <thead><tr><th>Path</th><th>Size</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var f in Model.Files)
+        {
+            <tr>
+                <td class="mono">@f.Path</td>
+                <td class="muted">@f.Content.Length chars</td>
+                <td class="row">
+                    <a class="btn small" asp-page="File" asp-route-templateId="@templateId" asp-route-fileId="@f.Id">Edit</a>
+                    <form class="inline" method="post" asp-page-handler="DeleteFile" asp-route-fileId="@f.Id"
+                          onsubmit="return confirm('Delete @f.Path from the template?')">
+                        <button class="small danger" type="submit">Delete</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        @if (Model.Files.Count == 0)
+        {
+            <tr><td colspan="3" class="muted">No files: rooms created from this template start empty.</td></tr>
+        }
+        </tbody>
+    </table>
+
+    <h2>Danger zone</h2>
+    <div class="card">
+        <form method="post" asp-page-handler="Delete" onsubmit="return confirm('Delete this template and its files?')">
+            <button class="danger" type="submit">Delete template</button>
+            <span class="muted">Existing rooms are not affected.</span>
+        </form>
+    </div>
+}

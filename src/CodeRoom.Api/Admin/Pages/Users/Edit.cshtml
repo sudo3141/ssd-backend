@@ -1,0 +1,53 @@
+@page "{id:guid}"
+@model CodeRoom.Api.Admin.Pages.Users.EditModel
+@{
+    ViewData["Title"] = Model.TargetUser.DisplayName;
+    var u = Model.TargetUser;
+}
+<p><a asp-page="Index">← Users</a></p>
+<h1>
+    @u.DisplayName
+    @if (Model.IsAdmin) { <span class="badge admin">admin</span> }
+    @if (Model.IsLocked) { <span class="badge locked">blocked</span> }
+</h1>
+
+<div class="card">
+    <form method="post">
+        <div class="grid2">
+            <div>
+                <label>Email</label>
+                <input type="email" value="@u.Email" disabled />
+            </div>
+            <div>
+                <label asp-for="DisplayName">Display name</label>
+                <input asp-for="DisplayName" type="text" maxlength="@CodeRoom.Domain.Entities.User.DisplayNameMaxLength" />
+                <span class="field-error" asp-validation-for="DisplayName"></span>
+            </div>
+        </div>
+        <label class="check"><input asp-for="EmailConfirmed" type="checkbox" /> Email confirmed</label>
+        <p class="muted">Id <span class="mono">@u.Id</span> · joined @u.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC · owns @Model.OwnedRooms room(s)</p>
+        <div class="actions"><button class="primary" type="submit">Save</button></div>
+    </form>
+</div>
+
+<h2>Access</h2>
+<div class="card row">
+    <form class="inline" method="post" asp-page-handler="Admin">
+        <input type="hidden" name="makeAdmin" value="@(!Model.IsAdmin)" />
+        <button type="submit">@(Model.IsAdmin ? "Remove admin role" : "Make administrator")</button>
+    </form>
+    <form class="inline" method="post" asp-page-handler="Lock">
+        <input type="hidden" name="locked" value="@(!Model.IsLocked)" />
+        <button type="submit">@(Model.IsLocked ? "Unblock account" : "Block account")</button>
+    </form>
+    <span class="muted">Both changes log the user out of the app.</span>
+</div>
+
+<h2>Danger zone</h2>
+<div class="card">
+    <form method="post" asp-page-handler="Delete"
+          onsubmit="return confirm('Delete this account and the @Model.OwnedRooms room(s) it owns? This cannot be undone.')">
+        <button class="danger" type="submit">Delete account</button>
+        <span class="muted">Also deletes the @Model.OwnedRooms room(s) this user owns.</span>
+    </form>
+</div>

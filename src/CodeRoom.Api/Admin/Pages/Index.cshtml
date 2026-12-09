@@ -1,0 +1,14 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    var c = Model.Counts;
+}
+<h1>Dashboard</h1>
+<div class="stats">
+    <a class="stat" asp-page="/Users/Index"><b>@c.Users</b>users <span class="muted">(@c.Admins admins)</span></a>
+    <a class="stat" asp-page="/Rooms/Index"><b>@c.Rooms</b>rooms <span class="muted">(@c.PublicRooms public)</span></a>
+    <div class="stat"><b>@c.Files</b>files in rooms</div>
+    <a class="stat" asp-page="/Languages/Index"><b>@c.Languages</b>languages</a>
+    <a class="stat" asp-page="/Templates/Index"><b>@c.Templates</b>starter templates</a>
+</div>
